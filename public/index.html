@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Roper Builders">
+<title>Roper Home Builders</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#111;color:#f0f0f0;font-family:-apple-system,BlinkMacSystemFont,'Helvetica Neue',sans-serif;font-size:15px;min-height:100vh}
+.topbar{background:#161616;border-bottom:1px solid rgba(255,255,255,0.09);padding:12px 16px;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between}
+.logo-name{font-size:16px;font-weight:600;color:#f0f0f0}
+.logo-sub{font-size:11px;color:#c8a96e;letter-spacing:.06em;text-transform:uppercase;margin-top:1px}
+.save-indicator{font-size:11px;padding:3px 10px;border-radius:10px;background:rgba(76,175,128,.15);color:#4caf80;opacity:0;transition:opacity .3s}
+.save-indicator.show{opacity:1}
+.main-nav{display:flex;gap:3px;padding:8px 12px;background:#161616;border-bottom:1px solid rgba(255,255,255,0.09);overflow-x:auto;-webkit-overflow-scrolling:touch}
+.main-nav::-webkit-scrollbar{display:none}
+.mnav-btn{padding:7px 14px;border-radius:8px;border:none;background:transparent;font-size:13px;font-family:inherit;color:#888;cursor:pointer;white-space:nowrap}
+.mnav-btn.active{background:#222;color:#c8a96e;font-weight:500}
+.content{padding:14px;max-width:960px;margin:0 auto}
+.view{display:none}.view.active{display:block}
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stat-card{background:#1c1c1c;border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:12px}
+.stat-label{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.stat-val{font-size:22px;font-weight:600;color:#c8a96e}
+.project-list{display:flex;flex-direction:column;gap:7px}
+.pcard{background:#1c1c1c;border:1px solid rgba(255,255,255,0.07);border-radius:12px;overflow:hidden}
+.pcard-header{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;-webkit-user-select:none;user-select:none}
+.pcard-header:active{background:#222}
+.phase-pip{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.pcard-name{font-size:14px;font-weight:500;color:#f0f0f0}
+.pcard-meta{font-size:12px;color:#666;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.prog-wrap{display:flex;align-items:center;gap:7px;margin-left:auto;flex-shrink:0}
+.prog-bar{width:55px;height:3px;background:#2a2a2a;border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px}
+.prog-pct{font-size:11px;color:#666;min-width:26px;text-align:right}
+.chev{font-size:10px;color:#555;margin-left:5px;transition:transform .2s;flex-shrink:0}
+.chev.open{transform:rotate(90deg)}
+.pcard-body{border-top:1px solid rgba(255,255,255,0.07)}
+.ptabs{display:flex;overflow-x:auto;border-bottom:1px solid rgba(255,255,255,0.07);-webkit-overflow-scrolling:touch}
+.ptabs::-webkit-scrollbar{display:none}
+.ptab{padding:9px 13px;font-size:12px;cursor:pointer;color:#666;white-space:nowrap;border-bottom:2px solid transparent;text-transform:uppercase;letter-spacing:.04em}
+.ptab.active{color:#c8a96e;border-bottom-color:#c8a96e;font-weight:500}
+.ptab-content{padding:13px;display:none}.ptab-content.active{display:block}
+.rows{display:flex;flex-direction:column;gap:5px}
+.row{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:7px;background:#222}
+.phase-icon{width:19px;height:19px;border-radius:4px;border:1.5px solid rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;color:#888}
+.phase-icon.done{background:#4caf80;border-color:#4caf80;color:#000}
+.phase-icon.current{border-color:#c8a96e;color:#c8a96e}
+.rname{flex:1;font-size:13px;color:#f0f0f0}
+.rstatus{font-size:11px;color:#555}
+.rstatus.done{color:#4caf80}.rstatus.current{color:#c8a96e}
+.tdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.tag{font-size:11px;padding:2px 7px;border-radius:4px}
+.tag-urgent{background:rgba(226,75,74,.18);color:#e24b4a}
+.tag-soon{background:rgba(186,117,23,.18);color:#ba7517}
+.tag-ok{background:rgba(76,175,128,.18);color:#4caf80}
+.del{font-size:12px;color:#555;cursor:pointer;padding:3px 5px;border-radius:3px;background:none;border:none;font-family:inherit;flex-shrink:0}
+.del:hover{color:#e24b4a;background:rgba(226,75,74,.12)}
+.sel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:7px}
+.sel-card{background:#222;border:1px solid rgba(255,255,255,0.07);border-radius:7px;padding:11px}
+.sel-cat{font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.sel-val{font-size:13px;font-weight:500;color:#f0f0f0;margin-bottom:2px}
+.sel-note{font-size:12px;color:#888}
+.sel-foot{display:flex;align-items:center;justify-content:space-between;margin-top:7px}
+.badge{font-size:10px;padding:2px 6px;border-radius:4px;font-weight:500}
+.badge-c{background:rgba(76,175,128,.18);color:#4caf80}
+.badge-p{background:rgba(186,117,23,.18);color:#ba7517}
+.badge-t{background:#2a2a2a;color:#666}
+.upload-zone{border:1.5px dashed rgba(255,255,255,0.14);border-radius:8px;padding:18px;text-align:center;cursor:pointer;color:#666;font-size:13px;margin-bottom:10px;line-height:1.6}
+.upload-zone:active{background:rgba(255,255,255,0.03)}
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:7px;margin-bottom:10px}
+.img-thumb{position:relative;border-radius:7px;overflow:hidden;border:1px solid rgba(255,255,255,0.07)}
+.img-thumb img{width:100%;height:70px;object-fit:cover;display:block}
+.img-label{font-size:10px;color:#888;padding:3px 5px;background:#1c1c1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.img-del{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.7);color:#fff;border-radius:50%;width:17px;height:17px;font-size:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none}
+.doc-row{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:7px;background:#222;margin-bottom:5px}
+.cloud-row{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:7px;background:#222;margin-bottom:5px}
+.cloud-row a{flex:1;font-size:13px;color:#5b9bd5;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.link-row{display:flex;gap:7px;margin-bottom:7px;flex-wrap:wrap}
+.link-row input{flex:1;min-width:100px;font-size:14px;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#1c1c1c;color:#f0f0f0;font-family:inherit;outline:none;-webkit-appearance:none}
+.link-row button{font-size:13px;padding:9px 13px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:#888;cursor:pointer;font-family:inherit}
+.client-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.client-field{display:flex;flex-direction:column;gap:4px}
+.client-label{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.06em}
+.client-input{font-size:14px;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:#222;color:#f0f0f0;font-family:inherit;outline:none;width:100%;-webkit-appearance:none}
+.client-input:focus{border-color:#c8a96e}
+.bt{width:100%;border-collapse:collapse;font-size:13px}
+.bt th{text-align:left;padding:7px 10px;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid rgba(255,255,255,0.07);font-weight:400}
+.bt td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.05);color:#f0f0f0;vertical-align:middle}
+.bt tr:last-child td{border-bottom:none}
+.bi{background:transparent;border:none;color:#f0f0f0;font-size:12px;width:100%;outline:none;text-align:right;font-family:inherit;padding:2px 0}
+.td-ov{color:#4caf80}.td-un{color:#e24b4a}
+.bt-tot td{font-weight:500;border-top:1px solid rgba(255,255,255,0.1);color:#c8a96e}
+.dstat{font-size:11px;padding:2px 7px;border-radius:4px}
+.ds-paid{background:rgba(76,175,128,.18);color:#4caf80}
+.ds-pending{background:rgba(186,117,23,.18);color:#ba7517}
+.ds-upcoming{background:#2a2a2a;color:#666}
+.co-card{background:#222;border:1px solid rgba(255,255,255,0.07);border-radius:7px;padding:11px;margin-bottom:7px}
+.co-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:3px}
+.co-title{font-size:13px;font-weight:500;color:#f0f0f0}
+.co-amount{font-size:13px;color:#c8a96e}
+.co-meta{font-size:12px;color:#666}
+.punch-row{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:7px;background:#222;margin-bottom:5px}
+.punch-check{width:19px;height:19px;border-radius:4px;border:1.5px solid rgba(255,255,255,0.14);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;font-size:11px;background:none;color:#888;-webkit-user-select:none;user-select:none}
+.punch-check.done{background:#4caf80;border-color:#4caf80;color:#000}
+.punch-text{flex:1;font-size:13px;color:#f0f0f0}
+.punch-text.done{text-decoration:line-through;color:#555}
+.punch-room{font-size:11px;color:#666}
+.notes-area{width:100%;min-height:100px;font-size:14px;padding:10px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:#222;color:#f0f0f0;resize:vertical;font-family:inherit;outline:none;line-height:1.6}
+.notes-area:focus{border-color:#c8a96e}
+.section-label{font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.06em;margin:.875rem 0 7px}
+.section-label:first-child{margin-top:0}
+.empty-state{font-size:13px;color:#555;padding:4px 0 10px}
+.add-form{background:#222;border:1px solid rgba(255,255,255,0.1);border-radius:8px;padding:13px;display:none;flex-direction:column;gap:9px;margin-top:9px}
+.add-form.open{display:flex}
+.form-row{display:flex;gap:7px;flex-wrap:wrap}
+.form-row input,.form-row select,.form-row textarea{flex:1;min-width:100px;font-size:14px;padding:9px 11px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:#1c1c1c;color:#f0f0f0;font-family:inherit;outline:none;-webkit-appearance:none;appearance:none}
+.form-row select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23666'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:26px}
+.form-row select option{background:#1c1c1c;color:#f0f0f0}
+.form-row input:focus,.form-row select:focus{border-color:#c8a96e}
+.form-actions{display:flex;gap:7px;justify-content:flex-end}
+.btn-save{font-size:14px;padding:9px 18px;border-radius:8px;border:none;background:#c8a96e;color:#000;cursor:pointer;font-family:inherit;font-weight:500}
+.btn-cancel{font-size:14px;padding:9px 18px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:#888;cursor:pointer;font-family:inherit}
+.add-btn{margin-top:9px;font-size:12px;color:#666;cursor:pointer;padding:9px;border-radius:8px;border:1px dashed rgba(255,255,255,0.12);background:transparent;width:100%;text-align:center;font-family:inherit;text-transform:uppercase;letter-spacing:.04em}
+.add-btn:active{background:rgba(255,255,255,0.04)}
+.cal-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:7px}
+.cal-nav-group{display:flex;align-items:center;gap:7px}
+.cal-nav-btn{padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:transparent;color:#f0f0f0;cursor:pointer;font-size:16px;font-family:inherit}
+.cal-title{font-size:15px;font-weight:500;color:#f0f0f0;min-width:155px;text-align:center}
+.cal-toggle{display:flex;gap:4px}
+.cal-toggle button{padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:transparent;font-size:12px;cursor:pointer;color:#888;text-transform:uppercase;letter-spacing:.04em;font-family:inherit}
+.cal-toggle button.active{background:#c8a96e;color:#000;border-color:#c8a96e;font-weight:500}
+.cal-legend{display:flex;gap:13px;margin-bottom:10px;flex-wrap:wrap}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#666}
+.leg-dot{width:8px;height:8px;border-radius:2px}
+.month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:rgba(255,255,255,0.06);border-radius:10px;overflow:hidden}
+.dow-hdr{background:#1c1c1c;padding:6px 4px;text-align:center;font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.04em}
+.cal-cell{background:#1c1c1c;min-height:68px;padding:4px}
+.cal-cell.other{background:#111}
+.cal-cell.today{background:rgba(200,169,110,.07)}
+.date-num{font-size:11px;color:#666;margin-bottom:2px}
+.today-num{background:#c8a96e;color:#000;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600}
+.cal-ev{font-size:10px;padding:2px 4px;border-radius:3px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-task{background:rgba(226,75,74,.2);color:#e24b4a}
+.ev-milestone{background:rgba(76,175,128,.2);color:#4caf80}
+.ev-appt{background:rgba(91,155,213,.2);color:#5b9bd5}
+.ev-more{font-size:10px;color:#555}
+.week-grid{border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,0.07)}
+.week-row{display:grid;grid-template-columns:68px 1fr;border-bottom:1px solid rgba(255,255,255,0.06);min-height:50px}
+.week-row:last-child{border-bottom:none}
+.week-label{background:#1c1c1c;padding:9px 11px;display:flex;flex-direction:column;justify-content:center}
+.week-day{font-size:12px;font-weight:500;color:#888}
+.week-date{font-size:11px;color:#555}
+.week-label.today .week-day{color:#c8a96e}
+.week-events{padding:5px 7px;display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;background:#111}
+.week-empty{font-size:11px;color:#444;padding:3px}
+.sub-table{width:100%;border-collapse:collapse;font-size:13px}
+.sub-table th{text-align:left;padding:7px 10px;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid rgba(255,255,255,0.07);font-weight:400}
+.sub-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.05);color:#f0f0f0;vertical-align:middle}
+.sub-table tr:last-child td{border-bottom:none}
+.coi-ok{color:#4caf80;font-size:12px}.coi-warn{color:#ba7517;font-size:12px}.coi-exp{color:#e24b4a;font-size:12px}
+.loading{display:flex;align-items:center;justify-content:center;height:200px;color:#555;font-size:14px}
+.pdf-viewer-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.92);z-index:1000;display:flex;flex-direction:column}
+.pdf-viewer-toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#1c1c1c;border-bottom:1px solid rgba(255,255,255,0.1);flex-shrink:0}
+.pdf-viewer-title{font-size:14px;font-weight:500;color:#f0f0f0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pdf-viewer-controls{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.pdf-ctrl-btn{background:transparent;border:1px solid rgba(255,255,255,0.15);color:#f0f0f0;padding:6px 12px;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit}
+.pdf-ctrl-btn:active{background:rgba(255,255,255,0.08)}
+.pdf-close-btn{background:transparent;border:none;color:#888;font-size:22px;cursor:pointer;padding:4px 8px;line-height:1}
+.pdf-page-info{font-size:13px;color:#888;min-width:70px;text-align:center}
+.pdf-canvas-wrap{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:16px;-webkit-overflow-scrolling:touch}
+.pdf-canvas-wrap canvas{max-width:100%;border-radius:4px;box-shadow:0 4px 24px rgba(0,0,0,.5)}
+@media(max-width:500px){
+  .stats-row{grid-template-columns:1fr 1fr}
+  .prog-wrap{display:none}
+  .client-grid{grid-template-columns:1fr}
+  .sel-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .cal-title{min-width:120px;font-size:13px}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="logo-name">Roper Home Builders, LLC</div>
+    <div class="logo-sub">Project Command Center</div>
+  </div>
+  <div class="save-indicator" id="save-ind">Saved</div>
+</div>
+
+<div class="main-nav">
+  <button class="mnav-btn active" id="nav-p" onclick="showView('p')">Projects</button>
+  <button class="mnav-btn" id="nav-c" onclick="showView('c')">Calendar</button>
+  <button class="mnav-btn" id="nav-s" onclick="showView('s')">Subcontractors</button>
+</div>
+
+<div class="content">
+  <div class="view active" id="view-p">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Active</div><div class="stat-val">9</div></div>
+      <div class="stat-card"><div class="stat-label">Avg complete</div><div class="stat-val" id="s-avg">—</div></div>
+      <div class="stat-card"><div class="stat-label">Near done</div><div class="stat-val" id="s-nd">—</div></div>
+      <div class="stat-card"><div class="stat-label">Open tasks</div><div class="stat-val" id="s-ot">—</div></div>
+    </div>
+    <div class="project-list" id="project-list"><div class="loading">Loading projects...</div></div>
+  </div>
+
+  <div class="view" id="view-c">
+    <div class="cal-toolbar">
+      <div class="cal-nav-group">
+        <button class="cal-nav-btn" onclick="calNav(-1)">&#8249;</button>
+        <div class="cal-title" id="cal-title">—</div>
+        <button class="cal-nav-btn" onclick="calNav(1)">&#8250;</button>
+      </div>
+      <div class="cal-toggle">
+        <button class="active" id="btn-m" onclick="setCalView('m')">Month</button>
+        <button id="btn-w" onclick="setCalView('w')">Week</button>
+      </div>
+    </div>
+    <div class="cal-legend">
+      <div class="leg"><div class="leg-dot" style="background:#e24b4a"></div>Task</div>
+      <div class="leg"><div class="leg-dot" style="background:#4caf80"></div>Milestone</div>
+      <div class="leg"><div class="leg-dot" style="background:#5b9bd5"></div>Appointment</div>
+    </div>
+    <div id="cal-body"></div>
+    <button class="add-btn" style="margin-top:12px" onclick="openForm('evt-form')">+ Add appointment / event</button>
+    <div class="add-form" id="evt-form">
+      <div class="form-row">
+        <input type="text" id="ev-title" placeholder="Title (e.g. Framing inspection — Falgoust)">
+        <input type="date" id="ev-date">
+      </div>
+      <div class="form-row">
+        <select id="ev-type"><option value="appt">Appointment</option><option value="task">Task</option><option value="milestone">Milestone</option></select>
+        <select id="ev-proj"><option value="">All projects</option></select>
+        <input type="text" id="ev-note" placeholder="Notes">
+      </div>
+      <div class="form-actions">
+        <button class="btn-cancel" onclick="closeForm('evt-form')">Cancel</button>
+        <button class="btn-save" onclick="saveCalEvent()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="view-s">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:13px">
+      <div style="font-size:15px;font-weight:500">Subcontractors</div>
+      <button class="add-btn" style="width:auto;margin:0;padding:7px 14px" onclick="openForm('sub-form')">+ Add sub</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="sub-table">
+        <thead><tr><th>Name / Company</th><th>Trade</th><th>Phone</th><th>WC expires</th><th>GL expires</th><th></th></tr></thead>
+        <tbody id="sub-tbody"></tbody>
+      </table>
+    </div>
+    <div class="add-form" id="sub-form" style="margin-top:13px">
+      <div class="form-row">
+        <input type="text" id="sub-n" placeholder="Name or company">
+        <input type="text" id="sub-tr" placeholder="Trade (e.g. HVAC)">
+        <input type="tel" id="sub-ph" placeholder="Phone">
+      </div>
+      <div class="form-row">
+        <input type="date" id="sub-wc">
+        <input type="date" id="sub-gl">
+        <input type="text" id="sub-nt" placeholder="Notes">
+      </div>
+      <div class="form-actions">
+        <button class="btn-cancel" onclick="closeForm('sub-form')">Cancel</button>
+        <button class="btn-save" onclick="saveSub()">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var TODAY = new Date();
+var TY = TODAY.getFullYear(), TM = TODAY.getMonth(), TD = TODAY.getDate();
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var WDAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function pad(n){return n<10?'0'+n:''+n;}
+function fmtDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function dlr(v){return '$'+Number(v||0).toLocaleString('en-US');}
+
+var PHASES = ["Permit","Foundation","Framing","Rough-ins","Insulation","Drywall","Trim & Paint","Fixtures & Flooring","Landscaping","Punchlist & CO"];
+var PCOLS = ["#888","#5b9bd5","#e24b4a","#ba7517","#7f77dd","#d4537e","#639922","#185fa5","#1d9e75","#888"];
+
+var APP = { projects:[], subs:[], events:[] };
+var saveTimer = null;
+
+function getP(id){for(var i=0;i<APP.projects.length;i++)if(APP.projects[i].id===id)return APP.projects[i];return null;}
+function getPct(ph){var d=0;for(var i=0;i<ph.length;i++)if(ph[i])d++;return Math.round(d/ph.length*100);}
+function mkPhases(cp){var p=[];for(var i=0;i<PHASES.length;i++)p.push(i<=cp?1:0);return p;}
+
+function saveToServer(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){
+    fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(APP)})
+      .then(function(){showSaved();})
+      .catch(function(){});
+  }, 800);
+}
+
+function showSaved(){
+  var el = document.getElementById('save-ind');
+  el.className = 'save-indicator show';
+  setTimeout(function(){el.className='save-indicator';}, 2000);
+}
+
+function loadFromServer(){
+  fetch('/api/data').then(function(r){return r.json();}).then(function(data){
+    APP = data;
+    APP.projects.forEach(function(h){
+      if(!h.ph) h.ph = mkPhases(h.cp);
+      if(!h.files) h.files = [];
+      if(!h.lnks) h.lnks = [];
+      if(!h.cos) h.cos = [];
+      if(!h.pch) h.pch = [];
+    });
+    if(!APP.events) APP.events = [];
+    buildUI();
+  }).catch(function(){
+    document.getElementById('project-list').innerHTML = '<div class="loading">Could not connect. Check your internet.</div>';
+  });
+}
+
+function openForm(id){var e=document.getElementById(id);if(e)e.className='add-form open';}
+function closeForm(id){var e=document.getElementById(id);if(e)e.className='add-form';}
+
+function showView(v){
+  ['p','c','s'].forEach(function(x){
+    document.getElementById('view-'+x).className='view'+(x===v?' active':'');
+    document.getElementById('nav-'+x).className='mnav-btn'+(x===v?' active':'');
+  });
+}
+
+function buildUI(){
+  buildProjects();
+  buildCalDropdown();
+  renderCal();
+  renderSubs();
+  updateStats();
+}
+
+function updateStats(){
+  var nd=0,tp=0,ot=0;
+  APP.projects.forEach(function(h){
+    var p=getPct(h.ph);
+    if(p>=70)nd++;
+    tp+=p;
+    ot+=h.tasks.length;
+  });
+  document.getElementById('s-avg').textContent=Math.round(tp/APP.projects.length)+'%';
+  document.getElementById('s-nd').textContent=nd;
+  document.getElementById('s-ot').textContent=ot;
+}
+
+function buildProjects(){
+  var list=document.getElementById('project-list');
+  list.innerHTML='';
+  APP.projects.forEach(function(h){
+    if(!h.ph)h.ph=mkPhases(h.cp);
+    list.appendChild(makeCard(h));
+  });
+}
+
+function makeCard(h){
+  var p=getPct(h.ph), col=PCOLS[h.cp]||'#888';
+  var div=document.createElement('div');div.className='pcard';
+  var TABS=[['sch','Schedule'],['tsk','Tasks'],['cli','Client'],['sel','Selections'],['doc','Docs & Plans'],['bdg','Job Costing'],['drw','Draws'],['co','Change Orders'],['pch','Punch List'],['nts','Notes']];
+  var tabH='<div class="ptabs">';
+  var tabC='';
+  TABS.forEach(function(t,i){
+    tabH+='<div class="ptab'+(i===0?' active':'')+'" onclick="switchTab('+h.id+',\''+t[0]+'\',this)">'+t[1]+'</div>';
+    var fn=[rSch,rTsk,rCli,rSel,rDoc,rBdg,rDrw,rCo,rPch,rNts][i];
+    tabC+='<div class="ptab-content'+(i===0?' active':'')+'" id="tc-'+h.id+'-'+t[0]+'">'+fn(h)+'</div>';
+  });
+  tabH+='</div>';
+  div.innerHTML=
+    '<div class="pcard-header" onclick="toggleCard('+h.id+')">'+
+      '<div class="phase-pip" style="background:'+col+'"></div>'+
+      '<div style="flex:1;min-width:0"><div class="pcard-name">'+h.nm+'</div><div class="pcard-meta">'+h.ad+' &nbsp;·&nbsp; '+PHASES[h.cp]+'</div></div>'+
+      '<div class="prog-wrap"><div class="prog-bar"><div class="prog-fill" style="width:'+p+'%;background:'+col+'"></div></div><div class="prog-pct">'+p+'%</div></div>'+
+      '<span class="chev" id="chev-'+h.id+'">&#9654;</span>'+
+    '</div>'+
+    '<div class="pcard-body" id="body-'+h.id+'" style="display:none">'+tabH+tabC+'</div>';
+  return div;
+}
+
+function toggleCard(id){
+  var b=document.getElementById('body-'+id),c=document.getElementById('chev-'+id);
+  if(!b)return;
+  var open=b.style.display==='block';
+  b.style.display=open?'none':'block';
+  if(c)c.className='chev'+(open?'':' open');
+}
+
+function switchTab(id,tab,el){
+  var tabs=el.parentElement.querySelectorAll('.ptab');
+  tabs.forEach(function(t){t.className='ptab';});
+  el.className='ptab active';
+  var body=el.closest('.pcard-body');
+  body.querySelectorAll('.ptab-content').forEach(function(c){c.className='ptab-content';});
+  var tc=document.getElementById('tc-'+id+'-'+tab);
+  if(tc)tc.className='ptab-content active';
+}
+
+function rerender(id,tab){
+  var h=getP(id);var el=document.getElementById('tc-'+id+'-'+tab);
+  if(!h||!el)return;
+  var fns={sch:rSch,tsk:rTsk,cli:rCli,sel:rSel,doc:rDoc,bdg:rBdg,drw:rDrw,co:rCo,pch:rPch,nts:rNts};
+  if(fns[tab])el.innerHTML=fns[tab](h);
+}
+
+function rSch(h){
+  var s='<div class="rows">';
+  PHASES.forEach(function(p,i){
+    var dn=h.ph[i]&&i<h.cp,cr=i===h.cp;
+    s+='<div class="row"><div class="phase-icon'+(dn?' done':cr?' current':'')+'">'+(dn?'✓':cr?'→':'')+'</div><div class="rname">'+p+'</div><div class="rstatus'+(dn?' done':cr?' current':'')+'">'+( dn?'Complete':cr?'In progress':'Upcoming')+'</div></div>';
+  });
+  return s+'</div>';
+}
+
+function rTsk(h){
+  var s='<div class="rows">';
+  if(!h.tasks.length)s+='<div class="empty-state">No tasks yet.</div>';
+  h.tasks.forEach(function(t,i){
+    var col=t.u==='urgent'?'#e24b4a':t.u==='soon'?'#ba7517':'#4caf80';
+    s+='<div class="row"><div class="tdot" style="background:'+col+'"></div><div class="rname">'+t.t+'</div><div class="tag tag-'+t.u+'">'+(t.due||'TBD')+'</div><button class="del" onclick="delTask('+h.id+','+i+')">✕</button></div>';
+  });
+  s+='</div>';
+  s+='<div class="add-form" id="tf-'+h.id+'"><div class="form-row"><input type="text" id="tt-'+h.id+'" placeholder="Task description" style="flex:2"><input type="date" id="td-'+h.id+'"><select id="tu-'+h.id+'"><option value="urgent">Urgent</option><option value="soon">Soon</option><option value="ok" selected>Upcoming</option></select></div><div class="form-actions"><button class="btn-cancel" onclick="closeForm(\'tf-'+h.id+'\')">Cancel</button><button class="btn-save" onclick="saveTask('+h.id+')">Save</button></div></div>';
+  s+='<button class="add-btn" onclick="openForm(\'tf-'+h.id+'\')">+ Add task</button>';
+  return s;
+}
+
+function rCli(h){
+  var c=h.cl||{};
+  var flds=[['name','Name'],['phone','Phone'],['email','Email'],['lender','Lender'],['amt','Contract amount']];
+  var s='<div class="client-grid">';
+  flds.forEach(function(f){
+    s+='<div class="client-field"><div class="client-label">'+f[1]+'</div><input class="client-input" type="text" value="'+(c[f[0]]||'')+'" placeholder="—" oninput="saveCli('+h.id+',\''+f[0]+'\',this.value)"></div>';
+  });
+  return s+'</div>';
+}
+
+function rSel(h){
+  var s=h.sel.length?'':'<div class="empty-state">No selections yet.</div>';
+  s+='<div class="sel-grid">';
+  h.sel.forEach(function(x,i){
+    s+='<div class="sel-card"><div class="sel-cat">'+x.cat+'</div><div class="sel-val">'+x.val+'</div>'+(x.note?'<div class="sel-note">'+x.note+'</div>':'')+'<div class="sel-foot"><div class="badge badge-'+(x.st==='confirmed'?'c':x.st==='pending'?'p':'t')+'">'+(x.st==='confirmed'?'Confirmed':x.st==='pending'?'Pending':'TBD')+'</div><button class="del" onclick="delSel('+h.id+','+i+')">✕</button></div></div>';
+  });
+  s+='</div>';
+  s+='<div class="add-form" id="sf-'+h.id+'"><div class="form-row"><input type="text" id="sc-'+h.id+'" placeholder="Category (e.g. Flooring)"><input type="text" id="sv-'+h.id+'" placeholder="Selection (e.g. LVP Aged Oak)" style="flex:2"></div><div class="form-row"><input type="text" id="sn-'+h.id+'" placeholder="Notes (optional)" style="flex:2"><select id="ss-'+h.id+'"><option value="confirmed">Confirmed</option><option value="pending" selected>Pending</option><option value="tbd">TBD</option></select></div><div class="form-actions"><button class="btn-cancel" onclick="closeForm(\'sf-'+h.id+'\')">Cancel</button><button class="btn-save" onclick="saveSel('+h.id+')">Save</button></div></div>';
+  s+='<button class="add-btn" onclick="openForm(\'sf-'+h.id+'\')">+ Add selection</button>';
+  return s;
+}
+
+function rDoc(h){
+  var s='';
+  if(!h.files.length&&!h.lnks.length)s+='<div class="empty-state">No files yet. Upload photos, PDFs, plans, or paste a cloud link.</div>';
+  var imgs=h.files.filter(function(f){return f.img;});
+  var docs=h.files.filter(function(f){return !f.img;});
+  if(imgs.length){
+    s+='<div class="img-grid">';
+    imgs.forEach(function(f,i){
+      var idx=h.files.indexOf(f);
+      s+='<div class="img-thumb"><img src="'+f.d+'" alt="'+f.nm+'"><div class="img-label">'+f.nm+'</div><button class="img-del" onclick="delFile('+h.id+','+idx+')">✕</button></div>';
+    });
+    s+='</div>';
+  }
+  docs.forEach(function(f,i){
+    var idx=h.files.indexOf(f);
+    s+='<div class="doc-row"><span style="font-size:16px">&#128196;</span><div style="flex:1;font-size:13px;color:#f0f0f0">'+f.nm+'</div>'+(f.d?'<button class="pdf-ctrl-btn" style="font-size:11px;padding:4px 9px;margin-right:4px" onclick="openPdfViewer(\''+f.d.replace(/'/g,"\\'")+'\',' +'\''+f.nm.replace(/'/g,"\\'")+'\''+')">View</button>':'')+'<button class="del" onclick="delFile('+h.id+','+idx+')">✕</button></div>';
+  });
+  h.lnks.forEach(function(l,i){
+    s+='<div class="cloud-row"><span style="font-size:16px">&#128279;</span><a href="'+l.u+'" target="_blank">'+(l.lb||l.u)+'</a><button class="del" onclick="delLnk('+h.id+','+i+')">✕</button></div>';
+  });
+  s+='<div class="upload-zone" onclick="document.getElementById(\'fu-'+h.id+'\').click()">Tap to upload photos, PDFs, or floor plans<br><span style="font-size:11px;opacity:.6">Images preview inline · PDFs listed by name</span><input type="file" id="fu-'+h.id+'" style="display:none" multiple accept="image/*,.pdf" onchange="handleFiles('+h.id+',this)"></div>';
+  s+='<div class="section-label">Cloud links (iCloud Drive, Google Drive, Dropbox)</div>';
+  s+='<div class="link-row"><input type="url" id="lu-'+h.id+'" placeholder="Paste link..."><input type="text" id="ll-'+h.id+'" placeholder="Label (e.g. Floor plan Rev 3)"><button onclick="addLnk('+h.id+')">Add</button></div>';
+  return s;
+}
+
+function rBdg(h){
+  var tB=0,tA=0;
+  var s='<div style="overflow-x:auto"><table class="bt"><thead><tr><th>Category</th><th style="text-align:right">Budgeted</th><th style="text-align:right">Actual</th><th style="text-align:right">Variance</th></tr></thead><tbody>';
+  h.bdg.forEach(function(b,i){
+    tB+=Number(b.b||0);tA+=Number(b.a||0);
+    var df=Number(b.b||0)-Number(b.a||0);
+    s+='<tr><td>'+b.c+'</td><td style="text-align:right"><input class="bi" value="'+(b.b||'')+'" placeholder="0" oninput="sBdg('+h.id+','+i+',\'b\',this.value)" onblur="rerender('+h.id+',\'bdg\')"></td><td style="text-align:right"><input class="bi" value="'+(b.a||'')+'" placeholder="0" oninput="sBdg('+h.id+','+i+',\'a\',this.value)" onblur="rerender('+h.id+',\'bdg\')"></td><td style="text-align:right" class="'+(df>=0?'td-ov':'td-un')+'">'+(b.b||b.a?dlr(Math.abs(df)):'')+'</td></tr>';
+  });
+  var td=tB-tA;
+  s+='<tr class="bt-tot"><td>Total</td><td style="text-align:right">'+dlr(tB)+'</td><td style="text-align:right">'+dlr(tA)+'</td><td style="text-align:right" class="'+(td>=0?'td-ov':'td-un')+'">'+dlr(Math.abs(td))+'</td></tr>';
+  s+='</tbody></table></div>';
+  s+='<div class="add-form" id="ba-'+h.id+'"><div class="form-row"><input type="text" id="bc-'+h.id+'" placeholder="Category"><input type="number" id="bb-'+h.id+'" placeholder="Budgeted"><input type="number" id="bac-'+h.id+'" placeholder="Actual"></div><div class="form-actions"><button class="btn-cancel" onclick="closeForm(\'ba-'+h.id+'\')">Cancel</button><button class="btn-save" onclick="addBdg('+h.id+')">Add</button></div></div>';
+  s+='<button class="add-btn" onclick="openForm(\'ba-'+h.id+'\')">+ Add category</button>';
+  return s;
+}
+
+function rDrw(h){
+  var s='<div style="overflow-x:auto"><table class="bt"><thead><tr><th>Draw</th><th style="text-align:right">Amount</th><th>Date</th><th>Status</th></tr></thead><tbody>';
+  h.drw.forEach(function(d,i){
+    s+='<tr><td>'+d.n+'</td><td style="text-align:right">'+(d.amt?dlr(d.amt):'—')+'</td><td>'+(d.dt||'—')+'</td><td><select style="background:#222;border:1px solid rgba(255,255,255,0.12);color:#f0f0f0;font-size:12px;border-radius:6px;padding:3px 7px;font-family:inherit" onchange="sDrw('+h.id+','+i+',this.value)"><option value="upcoming"'+(d.st==='upcoming'?' selected':'')+'>Upcoming</option><option value="pending"'+(d.st==='pending'?' selected':'')+'>Pending</option><option value="paid"'+(d.st==='paid'?' selected':'')+'>Paid</option></select></td></tr>';
+  });
+  s+='</tbody></table></div>';
+  s+='<div class="add-form" id="da-'+h.id+'"><div class="form-row"><input type="text" id="dn-'+h.id+'" placeholder="Draw name" style="flex:2"><input type="number" id="damt-'+h.id+'" placeholder="Amount"><input type="date" id="ddt-'+h.id+'"></div><div class="form-actions"><button class="btn-cancel" onclick="closeForm(\'da-'+h.id+'\')">Cancel</button><button class="btn-save" onclick="addDrw('+h.id+')">Add</button></div></div>';
+  s+='<button class="add-btn" onclick="openForm(\'da-'+h.id+'\')">+ Add draw</button>';
+  return s;
+}
+
+function rCo(h){
+  var s=h.cos.length?'':'<div class="empty-state">No change orders yet.</div>';
+  h.cos.forEach(function(c,i){
+    s+='<div class="co-card"><div class="co-header"><div class="co-title">CO #'+(i+1)+' — '+c.t+'</div><div class="co-amount">'+dlr(c.a)+'</div></div><div class="co-meta">'+(c.dt||'No date')+' · '+c.st+'&nbsp;<button class="del" onclick="delCo('+h.id+','+i+')">✕</button></div>'+(c.d?'<div style="font-size:12px;color:#888;margin-top:5px">'+c.d+'</div>':'')+'</div>';
+  });
+  s+='<div class="add-form" id="ca-'+h.id+'"><div class="form-row"><input type="text" id="ct-'+h.id+'" placeholder="Description" style="flex:2"><input type="number" id="cam-'+h.id+'" placeholder="Amount"><input type="date" id="cdt-'+h.id+'"></div><div class="form-row"><input type="text" id="cd-'+h.id+'" placeholder="Details (optional)" style="flex:2"><select id="cs-'+h.id+'"><option value="Pending">Pending</option><option value="Approved">Approved</option><option value="Completed">Completed</option></select></div><div class="form-actions"><button class="btn-cancel" onclick="closeForm(\'ca-'+h.id+'\')">Cancel</button><button class="btn-save" onclick="saveCo('+h.id+')">Save</button></div></div>';
+  s+='<button class="add-btn" onclick="openForm(\'ca-'+h.id+'\')">+ Add change order</button>';
+  return s;
+}
+
+function rPch(h){
+  var s=h.pch.length?'':'<div class="empty-state">No punch list items yet.</div>';
+  h.pch.forEach(function(p,i){
+    s+='<div class="punch-row"><div class="punch-check'+(p.dn?' done':'')+'" onclick="tPch('+h.id+','+i+')">'+(p.dn?'✓':'')+'</div><div class="punch-text'+(p.dn?' done':'')+'">'+p.it+'</div><div class="punch-room">'+(p.rm||'')+'</div><button class="del" onclick="dPch('+h.id+','+i+')">✕</button></div>';
+  });
+  s+='<div class="add-form" id="pa-'+h.id+'"><div class="form-row"><input type="text" id="pit-'+h.id+'" placeholder="Item (e.g. Caulk master bath)" style="flex:2"><input type="text" id="prm-'+h.id+'" placeholder="Room"></div><div class="form-actions"><button class="btn-cancel" onclick="closeForm(\'pa-'+h.id+'\')">Cancel</button><button class="btn-save" onclick="savePch('+h.id+')">Add</button></div></div>';
+  s+='<button class="add-btn" onclick="openForm(\'pa-'+h.id+'\')">+ Add item</button>';
+  return s;
+}
+
+function rNts(h){
+  return '<textarea class="notes-area" id="na-'+h.id+'" oninput="sNts('+h.id+')" placeholder="Site conditions, client preferences, sub notes, anything...">'+( h.notes||'' )+'</textarea><div style="font-size:11px;color:#555;margin-top:6px">Auto-saves as you type.</div>';
+}
+
+// DATA ACTIONS
+function saveCli(id,f,v){var h=getP(id);if(h){if(!h.cl)h.cl={};h.cl[f]=v;saveToServer();}}
+function sNts(id){var h=getP(id);var e=document.getElementById('na-'+id);if(h&&e){h.notes=e.value;saveToServer();}}
+function saveTask(id){
+  var h=getP(id);
+  var t=document.getElementById('tt-'+id);
+  var d=document.getElementById('td-'+id);
+  var u=document.getElementById('tu-'+id);
+  if(!h||!t||!t.value.trim())return;
+  h.tasks.push({t:t.value.trim(),due:d?d.value:'',u:u?u.value:'ok'});
+  if(d&&d.value)APP.events.push({title:t.value.trim(),date:d.value,type:'task',proj:h.nm});
+  rerender(id,'tsk');renderCal();saveToServer();closeForm('tf-'+id);
+}
+function delTask(id,i){var h=getP(id);if(h){h.tasks.splice(i,1);rerender(id,'tsk');saveToServer();}}
+function saveSel(id){
+  var h=getP(id);
+  var c=document.getElementById('sc-'+id);var v=document.getElementById('sv-'+id);
+  if(!h||!c||!v||!c.value.trim()||!v.value.trim())return;
+  h.sel.push({cat:c.value.trim(),val:v.value.trim(),note:(document.getElementById('sn-'+id)||{}).value||'',st:document.getElementById('ss-'+id).value});
+  rerender(id,'sel');saveToServer();closeForm('sf-'+id);
+}
+function delSel(id,i){var h=getP(id);if(h){h.sel.splice(i,1);rerender(id,'sel');saveToServer();}}
+function handleFiles(id,inp){
+  var h=getP(id);if(!h)return;
+  var files=Array.prototype.slice.call(inp.files);if(!files.length)return;
+  var done=0;
+  files.forEach(function(f){
+    var isImg=f.type.indexOf('image/')===0;
+    if(isImg){
+      var r=new FileReader();
+      r.onload=function(e){h.files.push({nm:f.name,d:e.target.result,img:true});done++;if(done===files.length){rerender(id,'doc');saveToServer();}};
+      r.readAsDataURL(f);
+    } else {
+      var r=new FileReader();
+      r.onload=function(e){h.files.push({nm:f.name,d:e.target.result,img:false});done++;if(done===files.length){rerender(id,'doc');saveToServer();}};
+      r.readAsDataURL(f);
+    }
+  });
+}
+function delFile(id,i){var h=getP(id);if(h){h.files.splice(i,1);rerender(id,'doc');saveToServer();}}
+function addLnk(id){
+  var h=getP(id);
+  var u=document.getElementById('lu-'+id);var l=document.getElementById('ll-'+id);
+  if(!h||!u||!u.value.trim())return;
+  h.lnks.push({u:u.value.trim(),lb:l?l.value.trim():''});
+  rerender(id,'doc');saveToServer();
+}
+function delLnk(id,i){var h=getP(id);if(h){h.lnks.splice(i,1);rerender(id,'doc');saveToServer();}}
+function sBdg(id,i,f,v){var h=getP(id);if(h){h.bdg[i][f]=Number(v)||0;saveToServer();}}
+function addBdg(id){
+  var h=getP(id);var c=document.getElementById('bc-'+id);if(!h||!c||!c.value.trim())return;
+  h.bdg.push({c:c.value.trim(),b:Number(document.getElementById('bb-'+id).value)||0,a:Number(document.getElementById('bac-'+id).value)||0});
+  rerender(id,'bdg');saveToServer();closeForm('ba-'+id);
+}
+function sDrw(id,i,v){var h=getP(id);if(h){h.drw[i].st=v;saveToServer();}}
+function addDrw(id){
+  var h=getP(id);var n=document.getElementById('dn-'+id);if(!h||!n||!n.value.trim())return;
+  h.drw.push({n:n.value.trim(),amt:Number(document.getElementById('damt-'+id).value)||0,st:'upcoming',dt:document.getElementById('ddt-'+id).value});
+  rerender(id,'drw');saveToServer();closeForm('da-'+id);
+}
+function saveCo(id){
+  var h=getP(id);var t=document.getElementById('ct-'+id);if(!h||!t||!t.value.trim())return;
+  h.cos.push({t:t.value.trim(),a:Number(document.getElementById('cam-'+id).value)||0,dt:document.getElementById('cdt-'+id).value,st:document.getElementById('cs-'+id).value,d:document.getElementById('cd-'+id).value.trim()});
+  rerender(id,'co');saveToServer();closeForm('ca-'+id);
+}
+function delCo(id,i){var h=getP(id);if(h){h.cos.splice(i,1);rerender(id,'co');saveToServer();}}
+function savePch(id){
+  var h=getP(id);var it=document.getElementById('pit-'+id);if(!h||!it||!it.value.trim())return;
+  h.pch.push({it:it.value.trim(),rm:document.getElementById('prm-'+id).value.trim(),dn:false});
+  rerender(id,'pch');saveToServer();closeForm('pa-'+id);
+}
+function dPch(id,i){var h=getP(id);if(h){h.pch.splice(i,1);rerender(id,'pch');saveToServer();}}
+function tPch(id,i){var h=getP(id);if(h){h.pch[i].dn=!h.pch[i].dn;rerender(id,'pch');saveToServer();}}
+
+// CALENDAR
+var calView='m',calY=TY,calM=TM,calWO=0;
+function getWS(){var d=new Date(TY,TM,TD);d.setDate(d.getDate()-d.getDay()+calWO*7);return d;}
+function calNav(dir){if(calView==='m'){calM+=dir;if(calM>11){calM=0;calY++;}if(calM<0){calM=11;calY--;}}else{calWO+=dir;}renderCal();}
+function setCalView(v){calView=v;document.getElementById('btn-m').className=v==='m'?'active':'';document.getElementById('btn-w').className=v==='w'?'active':'';renderCal();}
+
+function buildCalDropdown(){
+  var sel=document.getElementById('ev-proj');
+  APP.projects.forEach(function(h){var o=document.createElement('option');o.value=h.nm;o.textContent=h.nm;sel.appendChild(o);});
+}
+
+function saveCalEvent(){
+  var t=document.getElementById('ev-title').value.trim();
+  var d=document.getElementById('ev-date').value;
+  if(!t||!d)return;
+  APP.events.push({title:t,date:d,type:document.getElementById('ev-type').value,proj:document.getElementById('ev-proj').value,note:document.getElementById('ev-note').value.trim()});
+  renderCal();saveToServer();closeForm('evt-form');
+  document.getElementById('ev-title').value='';document.getElementById('ev-date').value='';document.getElementById('ev-note').value='';
+}
+
+function getAllEvents(){
+  var evs=APP.events.slice();
+  APP.projects.forEach(function(h){
+    h.tasks.forEach(function(t){if(t.due)evs.push({title:t.t,date:t.due,type:'task',proj:h.nm});});
+    evs.push({title:PHASES[h.cp]+' — '+h.nm.split(' ')[0],date:fmtDate(TODAY),type:'milestone',proj:h.nm});
+  });
+  return evs;
+}
+
+function evOn(ds,all){var r=[];for(var i=0;i<all.length;i++)if(all[i].date===ds)r.push(all[i]);return r;}
+
+function renderCal(){
+  var body=document.getElementById('cal-body');if(!body)return;
+  var all=getAllEvents();
+  if(calView==='m'){
+    var first=new Date(calY,calM,1).getDay(),dim=new Date(calY,calM+1,0).getDate(),dipm=new Date(calY,calM,0).getDate();
+    document.getElementById('cal-title').textContent=MONTHS[calM]+' '+calY;
+    var s='<div class="month-grid">';
+    WDAYS.forEach(function(d){s+='<div class="dow-hdr">'+d+'</div>';});
+    for(var i=0;i<first;i++)s+='<div class="cal-cell other"><div class="date-num">'+(dipm-first+1+i)+'</div></div>';
+    for(var d=1;d<=dim;d++){
+      var ds=calY+'-'+pad(calM+1)+'-'+pad(d);
+      var iT=d===TD&&calM===TM&&calY===TY;
+      var evs=evOn(ds,all);
+      s+='<div class="cal-cell'+(iT?' today':'')+'"><div class="date-num'+(iT?' today-num':'')+'">'+d+'</div>';
+      evs.slice(0,3).forEach(function(e){s+='<div class="cal-ev ev-'+e.type+'" title="'+(e.proj||'')+': '+e.title+'">'+(e.title.length>15?e.title.slice(0,14)+'…':e.title)+'</div>';});
+      if(evs.length>3)s+='<div class="ev-more">+'+(evs.length-3)+' more</div>';
+      s+='</div>';
+    }
+    var rem=(7-(first+dim)%7)%7;for(var i=1;i<=rem;i++)s+='<div class="cal-cell other"><div class="date-num">'+i+'</div></div>';
+    body.innerHTML=s+'</div>';
+  } else {
+    var ws=getWS(),we=new Date(ws.getTime()+6*86400000);
+    document.getElementById('cal-title').textContent=ws.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+we.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+    var s='<div class="week-grid">';
+    for(var i=0;i<7;i++){
+      var d=new Date(ws.getTime()+i*86400000),ds=fmtDate(d),iT=ds===fmtDate(TODAY);
+      var evs=evOn(ds,all);
+      s+='<div class="week-row"><div class="week-label'+(iT?' today':'')+'"><div class="week-day">'+d.toLocaleDateString('en-US',{weekday:'short'})+'</div><div class="week-date">'+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</div></div><div class="week-events">';
+      if(!evs.length)s+='<div class="week-empty">—</div>';
+      evs.forEach(function(e){s+='<div class="cal-ev ev-'+e.type+'">'+e.title+'</div>';});
+      s+='</div></div>';
+    }
+    body.innerHTML=s+'</div>';
+  }
+}
+
+// SUBS
+function coiClass(ds){if(!ds)return 'coi-warn';var d=new Date(ds),df=(d-TODAY)/86400000;return df<0?'coi-exp':df<30?'coi-warn':'coi-ok';}
+function coiLabel(ds){if(!ds)return '—';var d=new Date(ds),df=Math.round((d-TODAY)/86400000);return df<0?ds+' EXPIRED':df<30?ds+' ⚠':ds;}
+
+function renderSubs(){
+  var tb=document.getElementById('sub-tbody');if(!tb)return;
+  var s='';
+  APP.subs.forEach(function(x,i){
+    s+='<tr><td>'+(x.n||'<span style="color:#555">—</span>')+'</td><td style="color:#c8a96e;font-size:12px">'+x.tr+'</td><td style="font-size:12px">'+(x.ph||'—')+'</td><td class="'+coiClass(x.wc)+'">'+coiLabel(x.wc)+'</td><td class="'+coiClass(x.gl)+'">'+coiLabel(x.gl)+'</td><td><button class="del" onclick="delSub('+i+')">✕</button></td></tr>';
+  });
+  tb.innerHTML=s;
+}
+function saveSub(){
+  var n=document.getElementById('sub-n'),tr=document.getElementById('sub-tr');
+  if(!n||!tr||(!n.value.trim()&&!tr.value.trim()))return;
+  APP.subs.push({n:n.value.trim(),tr:tr.value.trim(),ph:document.getElementById('sub-ph').value.trim(),wc:document.getElementById('sub-wc').value,gl:document.getElementById('sub-gl').value});
+  renderSubs();saveToServer();closeForm('sub-form');
+  ['sub-n','sub-tr','sub-ph','sub-wc','sub-gl','sub-nt'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+}
+function delSub(i){APP.subs.splice(i,1);renderSubs();saveToServer();}
+
+loadFromServer();
+
+// PDF VIEWER
+var pdfLib = null;
+var pdfDoc = null;
+var pdfPage = 1;
+var pdfScale = 1.5;
+var pdfName = '';
+
+function loadPdfJs(cb){
+  if(pdfLib){cb();return;}
+  var s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  s.onload=function(){
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    pdfLib=pdfjsLib;
+    cb();
+  };
+  document.head.appendChild(s);
+}
+
+function openPdfViewer(dataUrl, name){
+  pdfName = name;
+  pdfPage = 1;
+  loadPdfJs(function(){
+    // Create overlay
+    var overlay = document.createElement('div');
+    overlay.className = 'pdf-viewer-overlay';
+    overlay.id = 'pdf-overlay';
+    overlay.innerHTML =
+      '<div class="pdf-viewer-toolbar">'+
+        '<div class="pdf-viewer-title">'+name+'</div>'+
+        '<div class="pdf-viewer-controls">'+
+          '<button class="pdf-ctrl-btn" onclick="pdfChangePage(-1)">&#8249; Prev</button>'+
+          '<div class="pdf-page-info" id="pdf-page-info">— / —</div>'+
+          '<button class="pdf-ctrl-btn" onclick="pdfChangePage(1)">Next &#8250;</button>'+
+          '<button class="pdf-ctrl-btn" onclick="pdfZoom(-0.25)">&#8722;</button>'+
+          '<button class="pdf-ctrl-btn" onclick="pdfZoom(0.25)">&#43;</button>'+
+        '</div>'+
+        '<button class="pdf-close-btn" onclick="closePdfViewer()">&#10005;</button>'+
+      '</div>'+
+      '<div class="pdf-canvas-wrap" id="pdf-canvas-wrap">'+
+        '<canvas id="pdf-canvas"></canvas>'+
+      '</div>';
+    document.body.appendChild(overlay);
+
+    pdfLib.getDocument(dataUrl).promise.then(function(doc){
+      pdfDoc = doc;
+      renderPdfPage(pdfPage);
+    });
+  });
+}
+
+function renderPdfPage(num){
+  if(!pdfDoc)return;
+  pdfDoc.getPage(num).then(function(page){
+    var canvas = document.getElementById('pdf-canvas');
+    if(!canvas)return;
+    var ctx = canvas.getContext('2d');
+    var viewport = page.getViewport({scale: pdfScale});
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    page.render({canvasContext:ctx, viewport:viewport});
+    var info = document.getElementById('pdf-page-info');
+    if(info) info.textContent = num + ' / ' + pdfDoc.numPages;
+  });
+}
+
+function pdfChangePage(dir){
+  if(!pdfDoc)return;
+  var newPage = pdfPage + dir;
+  if(newPage < 1 || newPage > pdfDoc.numPages) return;
+  pdfPage = newPage;
+  renderPdfPage(pdfPage);
+  var wrap = document.getElementById('pdf-canvas-wrap');
+  if(wrap) wrap.scrollTop = 0;
+}
+
+function pdfZoom(delta){
+  pdfScale = Math.max(0.5, Math.min(3, pdfScale + delta));
+  renderPdfPage(pdfPage);
+}
+
+function closePdfViewer(){
+  var overlay = document.getElementById('pdf-overlay');
+  if(overlay) overlay.parentNode.removeChild(overlay);
+  pdfDoc = null;
+  pdfPage = 1;
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "roper-home-builders",
+  "version": "1.0.0",
+  "description": "Roper Home Builders Project Tracker",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
